@@ -1,0 +1,18 @@
+{
+  "categoryOrder": ["Coordinates", "Hex", "Traverser", "*"],
+  "entryDocument": "index.md",
+  "entryPoints": ["src/index.ts"],
+  "excludePrivate": true,
+  "githubPages": false,
+  "gitRevision": "master",
+  "hideBreadcrumbs": true,
+  "hideMembersSymbol": true,
+  "includeVersion": true,
+  "name": "API",
+  "namedAnchors": true,
+  "out": "docs/api",
+  "plugin": ["typedoc-plugin-markdown"],
+  "preserveAnchorCasing": true,
+  "readme": "none",
+  "sort": ["alphabetical"]
+}
