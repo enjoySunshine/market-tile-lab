@@ -8,6 +8,8 @@ export default defineConfig({
     lib: {
       entry: resolve(__dirname, 'src/index.ts'),
       name: 'Honeycomb',
+      formats: ['cjs', 'es'],
+      fileName: (format) => (format === 'cjs' ? 'honeycomb-grid.cjs.js' : 'honeycomb-grid.mjs'),
     },
   },
   plugins: [dts({ tsconfigPath: 'tsconfig.build.json' })],

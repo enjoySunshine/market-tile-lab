@@ -2,7 +2,7 @@ import { describe, expect, expectTypeOf, Mock, test, vi } from 'vitest'
 import { AxialCoordinates, defineHex, Hex, HexCoordinates, HexSettings, Orientation } from '../hex'
 import { Grid } from './grid'
 import { fromCoordinates, rectangle } from './traversers'
-import { Direction } from './types'
+import { Direction, GridAsJSON } from './types'
 
 describe('creation', () => {
   test('creates a grid from a hex constructor', () => {
@@ -165,6 +165,43 @@ describe('static fromJSON()', () => {
     expect(hexFactory).toBeCalledTimes(1)
     expect(result).toStrictEqual(new Grid(CustomHex, []))
     expect(result.hexPrototype.constructor).toBe(CustomHex)
+  })
+
+  test('restores custom properties without a hex factory, keeping falsy values', () => {
+    type MarketHex = AxialCoordinates & { mark?: string; tier?: number }
+    const coordinates: MarketHex[] = [
+      { q: 1, r: -2, mark: '甲', tier: 3 },
+      { q: 2, r: 1, mark: '乙', tier: 0 },
+      { q: 0, r: 0 },
+    ]
+    const result = Grid.fromJSON({ hexSettings: Hex.settings, coordinates })
+
+    expect(result.getHex([1, -2])).toContain<MarketHex>({ q: 1, r: -2, mark: '甲', tier: 3 })
+    expect(result.getHex([2, 1])).toContain<MarketHex>({ q: 2, r: 1, mark: '乙', tier: 0 })
+    expect(result.getHex([0, 0])?.mark).toBeUndefined()
+    expect(result.getHex([0, 0])?.tier).toBeUndefined()
+    expect(result.size).toBe(3)
+  })
+
+  test('round-trips custom properties through JSON.stringify and fromJSON', () => {
+    type MarketHex = AxialCoordinates & { mark?: string; tier?: number }
+    const TestHex = defineHex()
+    const east = new TestHex([1, -2]) as MarketHex
+    east.mark = '甲'
+    east.tier = 3
+    const west = new TestHex([2, 1]) as MarketHex
+    west.mark = '乙'
+    west.tier = 0
+    const bare = new TestHex([0, 0])
+    const grid = new Grid(TestHex, [east, west, bare])
+
+    const restored = Grid.fromJSON(JSON.parse(JSON.stringify(grid)) as GridAsJSON<MarketHex>)
+
+    expect(restored.getHex([1, -2])).toContain<MarketHex>({ q: 1, r: -2, mark: '甲', tier: 3 })
+    expect(restored.getHex([2, 1])).toContain<MarketHex>({ q: 2, r: 1, mark: '乙', tier: 0 })
+    expect(restored.getHex([0, 0])?.mark).toBeUndefined()
+    expect(restored.getHex([0, 0])?.tier).toBeUndefined()
+    expect(restored.size).toBe(3)
   })
 })
 
@@ -513,6 +550,25 @@ describe('toJSON()', () => {
     expect(JSON.stringify(grid)).toMatchInlineSnapshot(
       '"{\\"hexSettings\\":{\\"dimensions\\":{\\"xRadius\\":10,\\"yRadius\\":10},\\"orientation\\":\\"FLAT\\",\\"origin\\":{\\"x\\":0,\\"y\\":0},\\"offset\\":1},\\"coordinates\\":[{\\"q\\":0,\\"r\\":0},{\\"q\\":1,\\"r\\":0}]}"',
     )
+  })
+
+  test('serializes custom properties assigned to individual hexes', () => {
+    type MarketHex = AxialCoordinates & { mark?: string; tier?: number }
+    const TestHex = defineHex()
+    const east = new TestHex([1, -2]) as MarketHex
+    east.mark = '甲'
+    east.tier = 3
+    const west = new TestHex([2, 1]) as MarketHex
+    west.mark = '乙'
+    west.tier = 0
+    const bare = new TestHex([0, 0])
+    const grid = new Grid(TestHex, [east, west, bare])
+
+    expect(JSON.parse(JSON.stringify(grid.toJSON().coordinates))).toStrictEqual([
+      { q: 1, r: -2, mark: '甲', tier: 3 },
+      { q: 2, r: 1, mark: '乙', tier: 0 },
+      { q: 0, r: 0 },
+    ])
   })
 })
 

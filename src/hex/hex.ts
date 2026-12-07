@@ -110,7 +110,14 @@ export class Hex
   }
 
   clone<T extends Hex>(newProps: HexCoordinates = this): T {
-    return new (this.constructor as HexConstructor<T>)(newProps)
+    const clone = new (this.constructor as HexConstructor<T>)(newProps)
+    // q and r are set from the (possibly different) newProps, skip them;
+    // any other own properties (e.g. custom props like a mark or tier) travel with the hex
+    const ownProperties = Object.fromEntries(
+      Object.entries(this).filter(([property]) => property !== 'q' && property !== 'r'),
+    ) as Partial<T>
+
+    return Object.assign(clone, ownProperties)
   }
 
   equals(coordinates: HexCoordinates) {

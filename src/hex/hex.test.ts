@@ -204,6 +204,27 @@ describe('clone()', () => {
     expect(hex.clone()).toContain<Partial<CustomHex>>({ q: 3, r: 0, s: -3, custom: 'test' })
     expect(hex.clone([0, 1])).toContain<Partial<CustomHex>>({ q: 0, r: 1, s: -1, custom: 'test' })
   })
+
+  test('copies custom properties assigned to individual hexes, keeping falsy values', () => {
+    type MarkedHex = Hex & { mark?: string; tier?: number }
+    const east = new Hex([1, -2]) as MarkedHex
+    east.mark = '甲'
+    east.tier = 3
+    const west = new Hex([2, 1]) as MarkedHex
+    west.mark = '乙'
+    west.tier = 0
+    const bare = new Hex([0, 0])
+
+    expect(east.clone()).toContain<MarkedHex>({ q: 1, r: -2, mark: '甲', tier: 3 })
+    expect(west.clone()).toContain<MarkedHex>({ q: 2, r: 1, mark: '乙', tier: 0 })
+    // a hex without custom props stays bare after cloning
+    expect(bare.clone().mark).toBeUndefined()
+    expect(bare.clone().tier).toBeUndefined()
+    // custom props follow the clone even when it gets different coordinates
+    expect(east.clone([0, 1])).toContain<MarkedHex>({ q: 0, r: 1, mark: '甲', tier: 3 })
+    // the original hex is untouched
+    expect(east).toContain<MarkedHex>({ q: 1, r: -2, mark: '甲', tier: 3 })
+  })
 })
 
 describe('equals()', () => {

@@ -34,7 +34,12 @@ export class Grid<T extends Hex> implements HexIterable<T>, HexTraversable<T> {
     const HexClass = defineHex(hexSettings) as unknown as HexConstructor<R>
     return new Grid<R>(
       HexClass,
-      coordinates.map((coordinates) => new HexClass(coordinates)),
+      coordinates.map((coordinates) => {
+        const hex = new HexClass(coordinates)
+        // restore any custom properties that were serialized alongside the coordinates
+        // (q and r are handled by the constructor and skipped implicitly by Object.assign)
+        return Object.assign(hex, coordinates)
+      }),
     )
   }
 
